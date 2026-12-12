@@ -1,0 +1,18 @@
+filebeat.inputs:
+  - type: filestream
+    id: docker-json-logs
+    paths:
+      - /var/lib/docker/containers/*/*-json.log
+    prospector.scanner.fingerprint.length: 64
+    parsers:
+      - container:
+          format: docker
+          stream: all
+
+output.elasticsearch:
+  hosts: ["${ELASTICSEARCH_URL}"]
+
+http.enabled: true
+http.host: 0.0.0.0
+http.port: 5066
+logging.metrics.enabled: false

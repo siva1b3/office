@@ -1,0 +1,27 @@
+name: filebeat_stack
+
+services:
+  filebeat:
+    image: elastic/filebeat:9.5.7
+    container_name: filebeat_container
+    network_mode: bridge
+    restart: unless-stopped
+    user: root
+    command: ["-e", "--strict.perms=false"]
+    environment:
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:?Set ELASTICSEARCH_URL in .env}
+    ports:
+      - "${FILEBEAT_BIND_IP:?Set FILEBEAT_BIND_IP in .env}:${FILEBEAT_PORT:-5066}:5066"
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - filebeat_data:/usr/share/filebeat/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5066/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  filebeat_data:
+    name: filebeat_data

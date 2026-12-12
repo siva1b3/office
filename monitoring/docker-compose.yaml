@@ -1,0 +1,44 @@
+name: monitoring_stack
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: prometheus_container
+    network_mode: bridge
+    restart: unless-stopped
+    ports:
+      - "${MONITORING_BIND_IP:?Set MONITORING_BIND_IP in .env}:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana:13.3
+    container_name: grafana_container
+    network_mode: bridge
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      PROMETHEUS_URL: http://${MONITORING_HOST:-${MONITORING_BIND_IP}}:${PROMETHEUS_PORT:-9090}
+    ports:
+      - "${MONITORING_BIND_IP:?Set MONITORING_BIND_IP in .env}:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  prometheus_data:
+    name: prometheus_data
+  grafana_data:
+    name: grafana_data
