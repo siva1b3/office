@@ -8,7 +8,7 @@ DataNode. Replication is set to 1, so there is no redundant copy of the data.
 | File | Purpose |
 | --- | --- |
 | `docker-compose.yaml` | Services, HDFS settings, health checks, ports and persistent volumes |
-| `.env` | Local bind IP and HTTP ports |
+| `.env` | Local bind IP, HTTP ports and NameNode RPC port |
 | `.env.example` | Template for a new installation |
 | `.gitignore` | Keeps the local `.env` out of Git |
 | `README.md` | Setup, access and operating instructions |
@@ -26,7 +26,7 @@ requests to the DataNode at that address.
 
 **Use a trusted network only.** These HTTP endpoints use Hadoop simple mode
 without verified user identities or TLS. WebHDFS allows file operations.
-Restrict both ports to trusted clients.
+Restrict all published ports to trusted clients.
 
 ```sh
 docker compose up -d --wait
@@ -41,9 +41,12 @@ Use the addresses shown by `docker compose ps` in a browser.
 | NameNode dashboard and file browser | `http://<HADOOP_BIND_IP>:<NAMENODE_HTTP_PORT>/dfshealth.html` | 9870 |
 | DataNode dashboard | `http://<HADOOP_BIND_IP>:<DATANODE_HTTP_PORT>/datanode.html` | 9864 |
 
-After editing `.env`, rerun the start command. Native HDFS RPC and block
-transfer stay on the Compose network. Run the HDFS CLI inside the NameNode
-container to access `hdfs://namenode:8020`.
+The NameNode RPC endpoint is `hdfs://<HADOOP_BIND_IP>:<NAMENODE_RPC_PORT>`
+(default port 8020). Use it with an HDFS client for metadata operations.
+External native clients also need a reachable DataNode transfer address
+on port 9866 to read or write blocks. This Compose file publishes only
+the DataNode HTTP port. For full HDFS access inside the Compose network,
+use `hdfs://namenode:8020`.
 
 ```sh
 docker compose exec namenode hdfs dfs -ls /
