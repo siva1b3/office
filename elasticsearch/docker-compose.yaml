@@ -1,0 +1,48 @@
+name: elasticsearch_stack
+
+services:
+  elasticsearch:
+    image: elasticsearch:9.5.7
+    container_name: elasticsearch_container
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    ports:
+      - "${ELASTIC_BIND_IP:?Set ELASTIC_BIND_IP in .env}:${ELASTICSEARCH_PORT:-9200}:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    network_mode: bridge
+
+  kibana:
+    image: elastic/kibana:9.5.7
+    container_name: kibana_container
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      INTERACTIVESETUP_ENABLED: "false"
+      ELASTICSEARCH_HOSTS: '["http://${ELASTIC_BIND_IP}:${ELASTICSEARCH_PORT:-9200}"]'
+    ports:
+      - "${ELASTIC_BIND_IP:?Set ELASTIC_BIND_IP in .env}:${KIBANA_PORT:-5601}:5601"
+    volumes:
+      - kibana_data:/usr/share/kibana/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5601/api/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 90s
+    network_mode: bridge
+
+volumes:
+  elasticsearch_data:
+    name: elasticsearch_data
+  kibana_data:
+    name: kibana_data
