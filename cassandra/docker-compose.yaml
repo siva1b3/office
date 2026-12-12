@@ -1,0 +1,65 @@
+name: cassandra_stack
+
+services:
+  cassandra:
+    image: cassandra:5.0.9
+    container_name: cassandra_container
+    environment:
+      CASSANDRA_CLUSTER_NAME: Cassandra POC
+      MAX_HEAP_SIZE: 1G
+      HEAP_NEWSIZE: 256M
+    ports:
+      - "${CASSANDRA_BIND_IP:?Set CASSANDRA_BIND_IP in .env}:${CASSANDRA_PORT:-9042}:9042"
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD", "cqlsh", "127.0.0.1", "9042", "-e", "SELECT release_version FROM system.local;"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    network_mode: bridge
+
+  cassandra-web:
+    image: ipushc/cassandra-web:v1.1.6
+    container_name: cassandra_web_container
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    environment:
+      CASSANDRA_HOST: ${CASSANDRA_BIND_IP}
+      CASSANDRA_PORT: "${CASSANDRA_PORT:-9042}"
+    ports:
+      - "${CASSANDRA_BIND_IP}:${CASSANDRA_WEB_PORT:-8083}:8083"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8083/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    network_mode: bridge
+
+  kassandra:
+    image: hedayati/kassandra:1.6.0
+    container_name: kassandra_container
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    environment:
+      KASSANDRA_HOME: /data
+      KASSANDRA_STORAGE: sqlite
+    ports:
+      - "${CASSANDRA_BIND_IP}:${KASSANDRA_PORT:-8501}:8501"
+    volumes:
+      - kassandra_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8501/api/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    network_mode: bridge
+
+volumes:
+  cassandra_data:
+    name: cassandra_data
+  kassandra_data:
+    name: kassandra_data
