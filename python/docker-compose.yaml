@@ -1,0 +1,18 @@
+name: python_stack
+
+services:
+  python:
+    image: python:3.13.18
+    container_name: python_container
+    network_mode: bridge
+    restart: unless-stopped
+    working_dir: /app
+    command: ["tail", "-f", "/dev/null"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_NO_CACHE_DIR: "1"
+    ports:
+      - "${PYTHON_BIND_IP:?Set PYTHON_BIND_IP in .env}:${DJANGO_PORT:-8000}:8000"
+    volumes:
+      - ./:/app
