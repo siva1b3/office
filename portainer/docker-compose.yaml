@@ -1,0 +1,18 @@
+name: portainer_stack
+
+services:
+  portainer:
+    image: portainer/portainer-ce:2.45.5
+    container_name: portainer_container
+    network_mode: bridge
+    restart: unless-stopped
+    command: ["--http-disabled", "-H", "unix:///var/run/docker.sock"]
+    ports:
+      - "${PORTAINER_BIND_IP:?Set PORTAINER_BIND_IP in .env}:${PORTAINER_HTTPS_PORT:-9443}:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
+volumes:
+  portainer_data:
+    name: portainer_data
