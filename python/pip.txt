@@ -1,0 +1,215 @@
+
+pip install Django==5.2.20
+
+pip install djangorestframework
+pip install django-filter
+pip install django-cors-headers
+pip install django-extensions
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## 1. Django and REST API
+
+- `Django`
+- `djangorestframework`
+- `django-filter`
+- `django-cors-headers`
+- `django-extensions`
+
+## 2. OpenAPI and Swagger Documentation
+
+- `drf-spectacular`
+- [`drf-spectacular-sidecar`](https://pypi.org/project/drf-spectacular-sidecar/) — Swagger UI and ReDoc
+- `openapi-spec-validator`
+
+## 3. ASGI and WSGI Servers
+
+- `gunicorn`
+- `uvicorn[standard]`
+- `uvicorn-worker`
+- `whitenoise`
+
+## 4. Configuration Management
+
+- `django-environ`
+- `pydantic`
+- `pydantic-settings`
+- `PyYAML`
+
+## 5. Cassandra
+
+- [`cassandra-driver`](https://pypi.org/project/cassandra-driver/)
+
+## 6. Elasticsearch
+
+- `elasticsearch>=9,<10`
+
+## 7. Hadoop and HDFS
+
+- `hdfs`
+- `fsspec`
+- `pyarrow`
+
+## 8. RabbitMQ and Background Processing
+
+- `pika`
+- `celery`
+- `django-celery-beat`
+- `django-celery-results`
+- `flower`
+
+## 9. External HTTP Communication
+
+- `requests`
+- `httpx`
+- `aiohttp`
+
+## 10. Reliability and Fault Tolerance
+
+- `tenacity`
+- `pybreaker`
+- `django-ratelimit`
+- `limits`
+
+## 11. Health Management
+
+- [`django-health-check`](https://pypi.org/project/django-health-check/)
+- `psutil`
+
+## 12. Structured Logging and Correlation IDs
+
+- `structlog`
+- `django-structlog`
+- `python-json-logger`
+- `django-correlation-id`
+
+## 13. Prometheus and Grafana Metrics
+
+- `prometheus-client`
+- `django-prometheus`
+
+## 14. OpenTelemetry and Jaeger Tracing
+
+- `opentelemetry-api`
+- `opentelemetry-sdk`
+- `opentelemetry-distro`
+- `opentelemetry-exporter-otlp`
+- `opentelemetry-instrumentation-django`
+- `opentelemetry-instrumentation-requests`
+- `opentelemetry-instrumentation-httpx`
+- `opentelemetry-instrumentation-aiohttp-client`
+- `opentelemetry-instrumentation-elasticsearch`
+- `opentelemetry-instrumentation-cassandra`
+- [`opentelemetry-instrumentation-pika`](https://pypi.org/project/opentelemetry-instrumentation-pika/)
+- `opentelemetry-instrumentation-celery`
+- `opentelemetry-instrumentation-logging`
+
+## 15. Authentication and Authorization
+
+- `djangorestframework-simplejwt`
+- `django-guardian`
+- `django-axes`
+- `django-oauth-toolkit`
+
+## 16. Security, Encryption and TLS
+
+- `cryptography`
+- `argon2-cffi`
+- `certifi`
+- `django-csp`
+
+## 17. Data Serialization and Validation
+
+- `orjson`
+- `jsonschema`
+- `python-dateutil`
+- `pendulum`
+
+## 18. Unit and Integration Testing
+
+- `pytest`
+- `pytest-django`
+- `pytest-asyncio`
+- `pytest-cov`
+- `pytest-mock`
+- `pytest-xdist`
+- `factory-boy`
+- `Faker`
+- `freezegun`
+- `responses`
+- `respx`
+- `testcontainers`
+
+## 19. API and Performance Testing
+
+- `locust`
+- `schemathesis`
+- `pytest-benchmark`
+
+## 20. Code Quality and Static Analysis
+
+- `ruff`
+- `mypy`
+- `django-stubs`
+- `djangorestframework-stubs`
+- `pre-commit`
+
+## 21. Dependency and Security Auditing
+
+- `pip-audit`
+- `bandit`
+- `pipdeptree`
+
+## 22. Architecture and Technical Documentation
+
+- `mkdocs`
+- `mkdocs-material`
+- `mkdocstrings[python]`
+- `pymdown-extensions`
+- `diagrams`
+- `graphviz`
+
+## 23. Dependency Locking and Offline Installation
+
+- `pip-tools`
+- `wheel`
+- `setuptools`
+- `build`
+- `uv`
+
+## 24. Development and Debugging
+
+- `ipython`
+- `django-debug-toolbar`
+- `debugpy`
+- `rich`
+
+## 25. Optional Relational Database Drivers
+
+- `psycopg[binary]` — PostgreSQL
+- `mysqlclient` — MySQL
+- `oracledb` — Oracle
+- `pyodbc` — SQL Server
+- `sqlite3` — Python built-in
