@@ -207,9 +207,9 @@ docker pull elastic/kibana:9.5.7
 docker image save -o elastic-stack-images.tar elasticsearch:9.5.7 elastic/kibana:9.5.7
 ```
 
-Transfer the archive, `docker-compose.yaml`, the blank `.env.example`,
-`.gitignore` and this README. Leave the original host's credentials and
-certificates behind. In PowerShell, open the copied folder and run the
+Transfer the archive, `docker-compose.yaml`, `.gitignore` and this README.
+Keep `.env`, any populated `.env.example` and certificates on the source host.
+Generate fresh credentials for each installation. In PowerShell, open the copied folder and run the
 following once.
 
 ```powershell
@@ -226,20 +226,20 @@ random values for both passwords and the three encryption keys.
 $lan = '192.168.1.20'
 if (Test-Path .env) { throw 'Keep the existing .env file' }
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-Get-Content .env.example | ForEach-Object {
-    if ($_ -eq 'ELASTIC_BIND_IP=') { $_ + $lan }
-    elseif ($_ -match '^[A-Z_]+=$') {
-        $bytes = New-Object byte[] 32
-        $rng.GetBytes($bytes)
-        $_ + [BitConverter]::ToString($bytes).Replace('-', '')
-    } else { $_ }
-} | Set-Content -Encoding ascii .env
+$lines = @("ELASTIC_BIND_IP=$lan", "ELASTICSEARCH_PORT=9200", "KIBANA_PORT=5601")
+foreach ($name in 'ELASTIC_PASSWORD','KIBANA_PASSWORD','SESSION_KEY','OBJECT_KEY','REPORT_KEY') {
+    $bytes = New-Object byte[] 32
+    $rng.GetBytes($bytes)
+    $lines += "$name=" + [BitConverter]::ToString($bytes).Replace('-', '')
+}
+$lines | Set-Content -Encoding ascii .env
 $rng.Dispose()
 docker compose config --quiet
 ```
 
-On Linux, copy `.env.example` to `.env` only if missing. Fill in the LAN IP
-and use a separate `openssl rand -hex 32` result for each blank secret.
+On a fresh Linux host, create a private `.env` with the same eight variables
+listed above. Use the host LAN IP and a separate `openssl rand -hex 32`
+result for each of the five secrets.
 Protect and back up `.env`. Continue with [Start and log in](#start-and-log-in).
 Use the new host's LAN address in all examples. Local indexing and search
 work offline. Online integrations and external content may be unavailable.
