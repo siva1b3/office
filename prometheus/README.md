@@ -11,6 +11,6 @@ docker compose up -d
 docker compose ps
 ```
 
-Open http://127.0.0.1:9090 on the host or use SSH forwarding. Avoid running the combined monitoring stack on the same ports.
+Open http://127.0.0.1:9090 on the host or use SSH forwarding.
 
 Stop with `docker compose down`. The shared network stays in place.

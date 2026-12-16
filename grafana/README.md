@@ -20,6 +20,6 @@ docker compose up -d
 docker compose ps
 ```
 
-Open HTTPS on port 3000 using the certificate address. Avoid running the combined monitoring stack on the same ports.
+Open HTTPS on port 3000 using the certificate address.
 
 Stop with `docker compose down`. The shared network stays in place.

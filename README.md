@@ -30,5 +30,4 @@ containers since they can reach internal ports even without host mappings.
 | Prometheus | `http://prometheus:9090` |
 | Exporters | `cadvisor:8080`, `node-exporter:9100` |
 
-Use either the standalone Grafana and Prometheus projects or the combined
-`monitoring/` project. They share the same service and container names.
+Start Prometheus from `prometheus/` and Grafana from `grafana/`.
