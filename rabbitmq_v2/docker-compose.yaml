@@ -1,0 +1,32 @@
+name: rabbitmq_stack
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: rabbitmq
+    container_name: rabbitmq_container
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}
+    ports:
+      - "${RABBITMQ_BIND_IP:-127.0.0.1}:${AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_BIND_IP:-127.0.0.1}:${MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  default:
+    external: true
+    name: office_network
+
+volumes:
+  rabbitmq_data:
+    name: rabbitmq_data

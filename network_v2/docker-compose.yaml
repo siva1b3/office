@@ -1,0 +1,32 @@
+name: network_stack
+
+services:
+  nginx:
+    image: nginx:${NGINX_TAG:-1.30}
+    container_name: nginx_container
+    restart: unless-stopped
+    ports:
+      - "${NGINX_BIND_IP:?Set NGINX_BIND_IP in .env}:${NGINX_HTTP_PORT:-8881}:80"
+      - "${NGINX_BIND_IP}:${NGINX_HTTPS_PORT:-8443}:443"
+    environment:
+      NGINX_BIND_IP: ${NGINX_BIND_IP}
+      NGINX_HTTPS_PORT: ${NGINX_HTTPS_PORT:-8443}
+      BACKEND_1: ${BACKEND_1:-backend-1:8000}
+      BACKEND_2: ${BACKEND_2:-backend-2:8000}
+      BACKEND_3: ${BACKEND_3:-backend-3:8000}
+      NGINX_ENVSUBST_FILTER: '^(NGINX_BIND_IP|NGINX_HTTPS_PORT|BACKEND_[123])$$'
+    volumes:
+      - ./default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./tls:/etc/nginx/tls:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - office_network
+
+networks:
+  office_network:
+    name: office_network
+    driver: bridge

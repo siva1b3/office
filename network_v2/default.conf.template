@@ -1,0 +1,58 @@
+# Docker DNS resolves new backends and replica addresses without a reload.
+resolver 127.0.0.11 valid=10s ipv6=off;
+resolver_timeout 3s;
+
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
+log_format gateway escape=json '{"time":"$time_iso8601","request_id":"$request_id",'
+    '"method":"$request_method","path":"$uri","status":$status,'
+    '"seconds":$request_time,"upstream":"$upstream_addr","upstream_seconds":"$upstream_response_time"}';
+
+server {
+    listen 80;
+    access_log /dev/stdout gateway;
+    location = /healthz { access_log off; return 200 "ok\n"; }
+    location / { return 308 https://${NGINX_BIND_IP}:${NGINX_HTTPS_PORT}$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    ssl_certificate /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log /dev/stdout gateway;
+
+    add_header X-Request-ID $request_id always;
+    proxy_set_header X-Request-ID $request_id;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 3s;
+    proxy_send_timeout 30s;
+    proxy_read_timeout 30s;
+    limit_req_status 429;
+    limit_req zone=api burst=20 nodelay;
+    error_page 502 504 = @unavailable;
+
+    location = /healthz { access_log off; return 200 "ok\n"; }
+    location = / { return 200 "Office API gateway\n"; }
+    location /api/backend-1/ {
+        set $target "${BACKEND_1}";
+        rewrite ^/api/backend-1/(.*)$ /api/$1 break;
+        proxy_pass http://$target;
+    }
+    location /api/backend-2/ {
+        set $target "${BACKEND_2}";
+        rewrite ^/api/backend-2/(.*)$ /api/$1 break;
+        proxy_pass http://$target;
+    }
+    location /api/backend-3/ {
+        set $target "${BACKEND_3}";
+        rewrite ^/api/backend-3/(.*)$ /api/$1 break;
+        proxy_pass http://$target;
+    }
+    location @unavailable {
+        default_type application/json;
+        return 503 '{"error":"backend unavailable"}';
+    }
+    location / { return 404; }
+}
