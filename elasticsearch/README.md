@@ -191,11 +191,10 @@ Content-Type: application/json
 ## Install on an offline Windows host
 
 Use an x86-64 Docker host with Linux containers and Docker Compose v2 or
-newer. Restrict the ports to trusted clients. Setup and Kibana use Docker's
-built-in bridge and reach Elasticsearch through the host's published LAN
-address. Choose a stable IPv4 address assigned to the host and reachable
-from the containers and client PCs. A loopback address points back to each
-container itself.
+newer. Restrict the ports to trusted clients. Setup and Kibana connect to
+`https://elasticsearch:9200` over `office_network`. Create the network first
+with the network project or `docker network create office_network` for
+a standalone offline installation. Choose a stable host IP for LAN clients.
 
 ### Transfer the two images
 
@@ -269,10 +268,10 @@ reset, export and trust the new CA before signing in again.
 | Symptom | What to check |
 | --- | --- |
 | Browser cannot connect | Use **HTTPS** and port **5601**. Wait for both services to be healthy. Confirm LAN or VPN access to the host. |
-| Certificate name mismatch | Use the configured LAN IP. The generated certificate excludes the EC2 public IP. Importing the CA alone cannot fix a name mismatch. |
+| Certificate name mismatch | Use the configured LAN IP. Older certificates may omit the `kibana` DNS name. The generated certificate excludes the EC2 public IP. Importing the CA alone cannot fix a name mismatch. |
 | Certificate authority unknown | Export the current `ca.crt` again, verify the hash and update client trust. Remove obsolete POC trust entries after a reset. |
 | Login rejected | Check the `elastic` username and original password. Changing `ELASTIC_PASSWORD` in `.env` alone does not reset an existing account. |
-| Setup exited with a nonzero code | Check the setup logs, the host IP, and whether the containers can reach Elasticsearch on the published port. |
+| Setup exited with a nonzero code | Check the setup logs, credentials and connectivity to `https://elasticsearch:9200` on `office_network`. |
 | Discover is empty | Select the correct data view, clear filters, check the time range and run `GET poc-logs/_search` in Console. |
 | Host IP changed | Run `docker compose down`, update `ELASTIC_BIND_IP`, start again and distribute the new CA. |
 

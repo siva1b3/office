@@ -4,7 +4,6 @@ services:
   prometheus:
     image: prom/prometheus:v3.17.0
     container_name: prometheus_container
-    network_mode: bridge
     restart: unless-stopped
     ports:
       - "${MONITORING_BIND_IP:?Set MONITORING_BIND_IP in .env}:${PROMETHEUS_PORT:-9090}:9090"
@@ -20,11 +19,10 @@ services:
   grafana:
     image: grafana/grafana:13.3
     container_name: grafana_container
-    network_mode: bridge
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
-      PROMETHEUS_URL: http://${MONITORING_HOST:-${MONITORING_BIND_IP}}:${PROMETHEUS_PORT:-9090}
+      PROMETHEUS_URL: http://prometheus:9090
     ports:
       - "${MONITORING_BIND_IP:?Set MONITORING_BIND_IP in .env}:${GRAFANA_PORT:-3000}:3000"
     volumes:
@@ -36,6 +34,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   prometheus_data:

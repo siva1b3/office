@@ -8,9 +8,8 @@ x-hadoop: &hadoop
     HDFS-SITE.XML_dfs.namenode.name.dir: file:///data/name
     HDFS-SITE.XML_dfs.datanode.data.dir: file:///data/blocks
     # WebHDFS redirects clients to the advertised DataNode host and HTTP port.
-    HDFS-SITE.XML_dfs.datanode.hostname: ${HADOOP_BIND_IP:?Set HADOOP_BIND_IP in .env}
+    HDFS-SITE.XML_dfs.datanode.hostname: datanode
     HDFS-SITE.XML_dfs.datanode.http.address: 0.0.0.0:${DATANODE_HTTP_PORT:-9864}
-  network_mode: bridge
 
 services:
   namenode:
@@ -27,7 +26,7 @@ services:
         fi
         exec hdfs namenode
     ports:
-      - "${HADOOP_BIND_IP}:${NAMENODE_RPC_PORT:-8020}:8020"
+      - "${HADOOP_BIND_IP:?Set HADOOP_BIND_IP in .env}:${NAMENODE_RPC_PORT:-8020}:8020"
       - "${HADOOP_BIND_IP}:${NAMENODE_HTTP_PORT:-9870}:9870"
     volumes:
       - namenode_data:/data
@@ -61,6 +60,11 @@ services:
       timeout: 5s
       retries: 6
       start_period: 20s
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   namenode_data:

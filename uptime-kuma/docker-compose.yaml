@@ -4,7 +4,6 @@ services:
   uptime-kuma:
     image: louislam/uptime-kuma:2.5.12
     container_name: uptime_kuma_container
-    network_mode: bridge
     environment:
       UPTIME_KUMA_DB_TYPE: sqlite
     restart: unless-stopped
@@ -12,6 +11,11 @@ services:
       - "${UPTIME_KUMA_BIND_IP:?Set UPTIME_KUMA_BIND_IP in .env}:${UPTIME_KUMA_PORT:-3001}:3001"
     volumes:
       - uptime_kuma_data:/app/data
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   uptime_kuma_data:

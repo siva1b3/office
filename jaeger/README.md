@@ -22,13 +22,12 @@ docker compose ps
 
 ## Send traces
 
-For an application with an OpenTelemetry SDK, set these environment variables
-using the host IP reachable from the application.
+For applications on `office_network`, use the Jaeger service name. External clients use the published addresses above.
 
 ```dotenv
 OTEL_SERVICE_NAME=my-poc
 OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://<JAEGER_BIND_IP>:4318/v1/traces
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://jaeger:4318/v1/traces
 ```
 
 Generate a request in the application, select its service in Jaeger and

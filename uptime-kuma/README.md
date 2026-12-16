@@ -12,10 +12,9 @@ docker compose ps
 Open `http://<UPTIME_KUMA_BIND_IP>:<UPTIME_KUMA_PORT>` and sign in.
 This POC uses SQLite. On a new volume, create the first admin account privately.
 
-To monitor services on this Docker host, use its private IP and published
-ports. For example, add an HTTP monitor for `http://<host-ip>:5601/api/status`
-or a TCP monitor for Cassandra on port 9042. Inside Kuma, localhost refers
-to the Kuma container itself.
+For monitors on `office_network`, use service names and container ports.
+For example, check `http://prometheus:9090/-/ready` or add a TCP monitor
+for `cassandra` on port 9042. Update saved monitors in the web UI.
 
 The image includes a health check. Run `docker compose logs -f uptime-kuma`
 to inspect startup. Run `docker compose down` to stop the service and keep

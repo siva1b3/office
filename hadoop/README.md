@@ -21,8 +21,10 @@ settings in Compose. No separate XML files or Dockerfile are required.
 Run these commands from the `hadoop` directory. If `.env` is missing, run
 `cp .env.example .env` first. Set `HADOOP_BIND_IP` to the Docker host's private
 IPv4 address for network access, or keep the example's `127.0.0.1` for local
-access. Use an address reachable by clients because WebHDFS redirects file
-requests to the DataNode at that address.
+access. WebHDFS on `http://namenode:9870` redirects clients to `datanode`
+on `DATANODE_HTTP_PORT` (default 9864). Docker resolves that name on
+`office_network`. External clients following redirects need their DNS or
+hosts file to map `datanode` to the Docker host's reachable IP.
 
 **Use a trusted network only.** These HTTP endpoints use Hadoop simple mode
 without verified user identities or TLS. WebHDFS allows file operations.

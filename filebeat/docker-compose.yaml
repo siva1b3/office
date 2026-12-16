@@ -4,16 +4,22 @@ services:
   filebeat:
     image: elastic/filebeat:9.5.7
     container_name: filebeat_container
-    network_mode: bridge
     restart: unless-stopped
     user: root
     command: ["-e", "--strict.perms=false"]
     environment:
-      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:?Set ELASTICSEARCH_URL in .env}
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-https://elasticsearch:9200}
+      ELASTICSEARCH_API_KEY: ${ELASTICSEARCH_API_KEY:?Set ELASTICSEARCH_API_KEY in .env}
     ports:
       - "${FILEBEAT_BIND_IP:?Set FILEBEAT_BIND_IP in .env}:${FILEBEAT_PORT:-5066}:5066"
     volumes:
       - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - type: bind
+        source: ./ca.crt
+        target: /usr/share/filebeat/ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - filebeat_data:/usr/share/filebeat/data
     healthcheck:
@@ -21,6 +27,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   filebeat_data:

@@ -4,7 +4,6 @@ services:
   jaeger:
     image: jaegertracing/jaeger:2.23.0
     container_name: jaeger_container
-    network_mode: bridge
     restart: unless-stopped
     command: ["--config=/etc/jaeger/jaeger.yaml"]
     ports:
@@ -18,3 +17,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+networks:
+  default:
+    external: true
+    name: office_network

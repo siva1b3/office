@@ -4,7 +4,6 @@ services:
   setup:
     image: elasticsearch:9.5.7
     container_name: elasticsearch_container_setup
-    network_mode: bridge
     user: "0"
     environment:
       HOST_IP: ${ELASTIC_BIND_IP:?Set the host LAN IPv4 address in .env}
@@ -23,7 +22,7 @@ services:
           unzip -q "$$work/ca.zip" -d "$$work"
           bin/elasticsearch-certutil cert --silent --pem --name server \
             --ca-cert "$$work/ca/ca.crt" --ca-key "$$work/ca/ca.key" \
-            --dns elasticsearch,localhost --ip "127.0.0.1,$$HOST_IP" --out "$$work/server.zip"
+            --dns elasticsearch,kibana,localhost --ip "127.0.0.1,$$HOST_IP" --out "$$work/server.zip"
           unzip -oq "$$work/server.zip" -d /tls
           cp "$$work/ca/ca.crt" /tls/ca.crt
           chmod 644 /tls/ca.crt /tls/server/server.crt
@@ -34,7 +33,7 @@ services:
         # Allow Elasticsearch to start before setting the Kibana service password.
         touch /tmp/ready
         sleep 4
-        url=https://$$HOST_IP:${ELASTICSEARCH_PORT:-9200}
+        url=https://elasticsearch:9200
         auth=(--cacert /tls/ca.crt -u "elastic:$$ELASTIC_PASSWORD")
         for attempt in {1..90}; do
           if curl -fs --max-time 5 "$${auth[@]}" "$$url/_cluster/health" >/dev/null; then
@@ -54,7 +53,6 @@ services:
 
   elasticsearch:
     image: elasticsearch:9.5.7
-    network_mode: bridge
     container_name: elasticsearch_container
     restart: unless-stopped
     depends_on:
@@ -87,7 +85,6 @@ services:
 
   kibana:
     image: elastic/kibana:9.5.7
-    network_mode: bridge
     container_name: kibana_container
     # The Docker wrapper does not map Fleet's air-gap option from the environment.
     command: ["/usr/local/bin/kibana-docker", "--xpack.fleet.isAirGapped=true"]
@@ -104,7 +101,7 @@ services:
       SERVER_SSL_ENABLED: "true"
       SERVER_SSL_KEY: /usr/share/kibana/config/certs/server/server.key
       SERVER_SSL_CERTIFICATE: /usr/share/kibana/config/certs/server/server.crt
-      ELASTICSEARCH_HOSTS: '["https://${ELASTIC_BIND_IP}:${ELASTICSEARCH_PORT:-9200}"]'
+      ELASTICSEARCH_HOSTS: '["https://elasticsearch:9200"]'
       ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES: /usr/share/kibana/config/certs/ca.crt
       ELASTICSEARCH_USERNAME: kibana_system
       ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?Set KIBANA_PASSWORD in .env}
@@ -126,6 +123,11 @@ services:
       timeout: 5s
       retries: 15
       start_period: 90s
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   tls:

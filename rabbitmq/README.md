@@ -13,9 +13,10 @@ docker compose up -d --wait
 ```
 
 Set `RABBITMQ_BIND_IP` in `.env` to an IP assigned to the Docker host.
-The example uses `127.0.0.1` for local access. To allow network clients,
-use the host's private IP and rerun the start command. Both ports use
-plain TCP without TLS, so restrict access to trusted clients.
+Applications on `office_network` connect to `rabbitmq:5672`. Use
+`127.0.0.1` for host-only access to the published ports or the host's
+private IP for network clients. Both ports use plain TCP without TLS,
+so restrict access to trusted clients.
 
 | Service | Address using values from `.env` | Default port |
 | --- | --- | --- |

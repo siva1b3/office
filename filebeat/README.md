@@ -2,20 +2,18 @@
 
 Filebeat reads Docker JSON logs from all containers on this host and ships
 them to the existing Elasticsearch service. Logs can include secrets. Use
-only test data and restrict access to trusted clients. This POC uses HTTP
-without authentication.
+only test data and restrict access to trusted clients.
 
 ## Start
 
-From this folder, copy `.env.example` to `.env` if missing. Set
-`FILEBEAT_BIND_IP` to a host IPv4 address and `ELASTICSEARCH_URL` to an
-address reachable from the built-in Docker bridge. On Linux use the
-Elasticsearch host's private IP and published port, for example
-`http://172.31.41.52:9200`. Docker Desktop can use `host.docker.internal`.
-
-Start Elasticsearch first, then run:
+Start the Elasticsearch project on `office_network`. Copy `.env.example` to
+`.env` in this folder and set `ELASTICSEARCH_API_KEY` to a Filebeat API key
+in `id:api_key` form with permissions for setup and publishing. Filebeat
+connects to `https://elasticsearch:9200`. Copy the public CA from the
+running service before startup and repeat after CA rotation.
 
 ```sh
+docker compose -f ../elasticsearch/docker-compose.yaml cp elasticsearch:/usr/share/elasticsearch/config/certs/ca.crt ./ca.crt
 docker compose up -d --wait
 docker compose exec filebeat filebeat test output --strict.perms=false
 ```

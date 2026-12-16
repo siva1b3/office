@@ -4,7 +4,6 @@ services:
   portainer:
     image: portainer/portainer-ce:2.45.5
     container_name: portainer_container
-    network_mode: bridge
     restart: unless-stopped
     command: ["--http-disabled", "-H", "unix:///var/run/docker.sock"]
     ports:
@@ -12,6 +11,11 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   portainer_data:

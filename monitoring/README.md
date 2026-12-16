@@ -10,9 +10,9 @@ From this folder, copy `.env.example` to `.env` if missing. Set
 `MONITORING_BIND_IP` to the machine's private IPv4 address and choose a
 `GRAFANA_ADMIN_PASSWORD` for the first start.
 
-Both services use `network_mode: bridge`. Grafana connects to Prometheus
-through the published port. Leave `MONITORING_HOST` empty to use the bind IP
-on Linux. On Docker Desktop, set it to `host.docker.internal`.
+Grafana connects to `http://prometheus:9090` on `office_network`.
+Use either this combined project or the separate Prometheus and Grafana
+projects. Running both would duplicate container names and DNS records.
 
 ```sh
 docker compose up -d --wait

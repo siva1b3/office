@@ -18,7 +18,6 @@ services:
       timeout: 10s
       retries: 10
       start_period: 60s
-    network_mode: bridge
 
   cassandra-web:
     image: ipushc/cassandra-web:v1.1.6
@@ -27,8 +26,8 @@ services:
       cassandra:
         condition: service_healthy
     environment:
-      CASSANDRA_HOST: ${CASSANDRA_BIND_IP}
-      CASSANDRA_PORT: "${CASSANDRA_PORT:-9042}"
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: "9042"
     ports:
       - "${CASSANDRA_BIND_IP}:${CASSANDRA_WEB_PORT:-8083}:8083"
     healthcheck:
@@ -36,7 +35,6 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-    network_mode: bridge
 
   kassandra:
     image: hedayati/kassandra:1.6.0
@@ -56,7 +54,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-    network_mode: bridge
+
+networks:
+  default:
+    external: true
+    name: office_network
 
 volumes:
   cassandra_data:

@@ -11,6 +11,8 @@ filebeat.inputs:
 
 output.elasticsearch:
   hosts: ["${ELASTICSEARCH_URL}"]
+  api_key: "${ELASTICSEARCH_API_KEY}"
+  ssl.certificate_authorities: ["/usr/share/filebeat/ca.crt"]
 
 http.enabled: true
 http.host: 0.0.0.0
