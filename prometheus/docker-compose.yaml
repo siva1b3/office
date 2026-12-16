@@ -1,0 +1,20 @@
+name: prometheus_stack
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: prometheus_container
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_BIND_IP:?Set bind IP}:${PROMETHEUS_PORT}:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+networks:
+  default:
+    external: true
+    name: office_network
+
+volumes:
+  prometheus_data: {}

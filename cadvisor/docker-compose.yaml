@@ -1,0 +1,23 @@
+name: cadvisor_stack
+
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.61
+    container_name: cadvisor_container
+    restart: unless-stopped
+    cgroup: host
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=${HOUSEKEEPING_INTERVAL:-10s}
+    volumes:
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+networks:
+  default:
+    external: true
+    name: office_network

@@ -1,0 +1,14 @@
+name: network_stack
+
+services:
+  nginx:
+    image: nginx:1.30
+    container_name: nginx_container
+    restart: unless-stopped
+    networks:
+      - office_network
+
+networks:
+  office_network:
+    name: office_network
+    driver: bridge

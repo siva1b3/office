@@ -1,0 +1,27 @@
+name: grafana_stack
+
+services:
+  grafana:
+    image: grafana/grafana:13.3
+    container_name: grafana_container
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_BIND_IP:?Set bind IP}:${GRAFANA_PORT}:3000"
+    environment:
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /etc/grafana/tls/server.crt
+      GF_SERVER_CERT_KEY: /etc/grafana/tls/server.key
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+    volumes:
+      - ./tls:/etc/grafana/tls:ro
+      - grafana_data:/var/lib/grafana
+      - ./prometheus.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro
+
+networks:
+  default:
+    external: true
+    name: office_network
+
+volumes:
+  grafana_data: {}
