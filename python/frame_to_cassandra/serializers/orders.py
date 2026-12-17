@@ -15,7 +15,7 @@ class OrderSerializer(Serializer):
     table = "orders"
     primary_key = ("order_id",)
     fields: ClassVar[dict[str, Field]] = {
-        "order_id": Field(c.uuid_value),
+        "order_id": Field(c.uuid_value, required=True),
         "customer_id": Field(c.uuid_value, required=True),
         "product_id": Field(c.uuid_value, required=True),
         "store_id": Field(c.integer()),

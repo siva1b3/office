@@ -2,7 +2,7 @@
 
 Run commands from the directory **containing** `frame_to_cassandra/` (here,
 `python/` on the host or `/app` in the Python container). The code expects an
-existing table. It never creates or drops a keyspace or infers field mappings.
+existing table. The writer uses explicit serializers and never inspects the schema.
 
 ## Use an existing DataFrame and driver session
 
@@ -169,6 +169,48 @@ session for TLS, authentication and network policies.
   and configuration errors propagate. There is no transaction across rows.
 
 ## Add another table
+
+### Generate a starting serializer offline
+
+[generate_serializer.py](generate_serializer.py) uses only the Python standard
+library. It reads CQL as text and never connects to Cassandra or executes CQL.
+From `/app`, run the command below, paste one CREATE TABLE statement, press
+Enter and then Ctrl+D on a new line to print the Python source.
+
+```sh
+python3 -m frame_to_cassandra.generate_serializer
+```
+
+For a file containing several tables, select one and save a new module.
+The generator refuses to overwrite an existing file.
+
+```sh
+python3 -m frame_to_cassandra.generate_serializer schema.cql \
+  --table catalog_demo.store_prices \
+  -o frame_to_cassandra/serializers/store_prices_draft.py
+```
+
+Or call the function with a string.
+
+```python
+from frame_to_cassandra.generate_serializer import generate_serializer
+
+source = generate_serializer("CREATE TABLE demo.items (id uuid PRIMARY KEY, name text);")
+print(source)
+```
+
+Review the output before using it. The table, primary key and converters come
+from CQL. The generator sets `required=True` on every partition and clustering
+column. Other fields are optional. Add your own aliases, defaults, validators
+and additional required fields as needed. Use
+`--class-name` to override the suggested class name.
+
+The parser supports the catalog's scalar types, text collections, uniform
+tuples, numeric vectors and inline or composite primary keys. It flattens
+compound partition keys for the writer. Unsupported types raise an error.
+The duration converter accepts driver Duration objects or month strings.
+
+### Write a serializer manually
 
 Create a serializer with the exact destination names and every key component.
 Reuse the same writer and pass the new class instead of ProductSerializer.

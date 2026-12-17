@@ -11,9 +11,9 @@ class WarehouseInventorySerializer(Serializer):
     table = "warehouse_inventory"
     primary_key = ("warehouse_id", "aisle_code", "bin_number")
     fields: ClassVar[dict[str, Field]] = {
-        "warehouse_id": Field(c.integer()),
-        "aisle_code": Field(c.text),
-        "bin_number": Field(c.integer()),
+        "warehouse_id": Field(c.integer(), required=True),
+        "aisle_code": Field(c.text, required=True),
+        "bin_number": Field(c.integer(), required=True),
         "product_id": Field(c.uuid_value, required=True),
         "quantity_on_hand": Field(c.integer(), required=True, validate=nonnegative),
         "quantity_reserved": Field(c.integer(), validate=nonnegative),

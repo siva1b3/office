@@ -10,7 +10,7 @@ class CustomerSerializer(Serializer):
     table = "customers"
     primary_key = ("customer_id",)
     fields: ClassVar[dict[str, Field]] = {
-        "customer_id": Field(c.uuid_value),
+        "customer_id": Field(c.uuid_value, required=True),
         "full_name": Field(c.text, required=True),
         "email": Field(c.text),
         "phone": Field(c.text),

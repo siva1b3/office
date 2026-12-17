@@ -11,9 +11,9 @@ class StorePriceSerializer(Serializer):
     table = "store_prices"
     primary_key = ("store_id", "brand", "sku")
     fields: ClassVar[dict[str, Field]] = {
-        "store_id": Field(c.integer()),
-        "brand": Field(c.text),
-        "sku": Field(c.text),
+        "store_id": Field(c.integer(), required=True),
+        "brand": Field(c.text, required=True),
+        "sku": Field(c.text, required=True),
         "product_id": Field(c.uuid_value, required=True),
         "model_name": Field(c.text),
         "list_price_usd": Field(c.decimal_value, required=True, validate=nonnegative),

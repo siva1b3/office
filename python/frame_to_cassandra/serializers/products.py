@@ -21,7 +21,7 @@ class ProductSerializer(Serializer):
     table = "products"
     primary_key = ("product_id",)
     fields: ClassVar[dict[str, Field]] = {
-        "product_id": Field(c.uuid_value),
+        "product_id": Field(c.uuid_value, required=True),
         "model_name": Field(c.text, source="name", required=True),
         "brand": Field(c.text),
         "cpu_model": Field(c.text),
