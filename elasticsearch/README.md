@@ -1,26 +1,52 @@
-# Elasticsearch and Kibana POC
+# Elasticsearch and Kibana for development
 
 Run Elasticsearch and Kibana 9.5.7 on **one Docker host**. Other PCs use a
 browser to explore logs in Kibana or send JSON to the Elasticsearch API.
 Running Compose on another PC creates a separate stack.
 
-[Start and log in](#start-and-log-in) · [Test a log](#write-and-find-your-first-log) ·
+[Linux setup](#prepare-a-new-linux-host) · [Start and log in](#start-and-log-in) · [Test a log](#write-and-find-your-first-log) ·
 [Connect an application](#connect-an-application) · [Offline Windows setup](#install-on-an-offline-windows-host) ·
 [Troubleshooting](#troubleshooting)
 
+## Prepare a new Linux host
+
+Start the [shared network](../network/README.md). From `elasticsearch/`,
+use the following block for a **fresh installation with empty volumes**.
+It generates two passwords and three independent Kibana encryption keys
+and refuses to overwrite `.env`. For an existing deployment, retain the
+original credentials and keys. For Windows, see [offline installation](#install-on-an-offline-windows-host).
+
+```sh
+(
+  set -euC
+  umask 077
+  {
+    printf '%s\n' ELASTIC_BIND_IP=127.0.0.1 ELASTICSEARCH_PORT=9200 KIBANA_PORT=5601
+    for name in ELASTIC_PASSWORD KIBANA_PASSWORD SESSION_KEY OBJECT_KEY REPORT_KEY
+    do
+      value=$(openssl rand -hex 32)
+      printf '%s=%s\n' "$name" "$value"
+    done
+  } > .env
+)
+```
+
+Keep a private backup of `.env`. For LAN access, set `ELASTIC_BIND_IP`
+to the host's stable private IPv4 address before starting. The setup service
+uses it for certificate generation. For Docker clients such as
+[Filebeat](../filebeat/README.md), use `https://elasticsearch:9200`.
+
 ## Start and log in
 
-If this is a new installation, [prepare the host](#install-on-an-offline-windows-host) first.
-The examples below use the current development host. On another network,
-replace `172.31.43.63` with the host's `ELASTIC_BIND_IP` from `.env` and use
-the ports configured there.
+Examples use the local address `127.0.0.1`. For remote clients, substitute
+the configured private IP and published ports in the URLs and commands.
 
 | Open | Development address | Purpose |
 | --- | --- | --- |
-| [Kibana](https://172.31.43.63:5601/login) | `https://172.31.43.63:5601` | Browser login and dashboards |
-| [Dev Tools](https://172.31.43.63:5601/app/dev_tools#/console) | `https://172.31.43.63:5601/app/dev_tools#/console` | Run Elasticsearch requests |
-| [Discover](https://172.31.43.63:5601/app/discover) | `https://172.31.43.63:5601/app/discover` | Search and filter logs |
-| [Elasticsearch](https://172.31.43.63:9200/) | `https://172.31.43.63:9200` | JSON API for applications |
+| [Kibana](https://127.0.0.1:5601/login) | `https://127.0.0.1:5601` | Browser login and dashboards |
+| [Dev Tools](https://127.0.0.1:5601/app/dev_tools#/console) | `https://127.0.0.1:5601/app/dev_tools#/console` | Run Elasticsearch requests |
+| [Discover](https://127.0.0.1:5601/app/discover) | `https://127.0.0.1:5601/app/discover` | Search and filter logs |
+| [Elasticsearch](https://127.0.0.1:9200/) | `https://127.0.0.1:9200` | JSON API for applications |
 
 ### 1. Start the stack on the Docker host
 
@@ -29,6 +55,7 @@ On the Ubuntu development host, run `cd ~/office/elasticsearch`.
 If the stack is already running, just check its status.
 
 ```sh
+docker compose config --quiet
 docker compose up -d
 docker compose ps -a
 ```
@@ -44,30 +71,31 @@ you see the following states. Kibana may show `Created` while it waits.
 
 ### 2. Trust this deployment's certificate
 
-Both ports use **HTTPS**. On the Docker host, export the current public
-certificate authority (CA) certificate after the first start.
+Both ports use **HTTPS**. Export the current public certificate authority
+(CA) certificate from the running service. Use a separate filename so the
+repository's example cannot be mistaken for this deployment's CA.
 
 ```sh
-docker compose cp elasticsearch:/usr/share/elasticsearch/config/certs/ca.crt ./ca.crt
+docker compose cp elasticsearch:/usr/share/elasticsearch/config/certs/ca.crt ./office-ca.crt
 ```
 
-Copy only `ca.crt` to each client over a trusted channel. Compare the SHA-256
-file hash on both machines using `sha256sum ca.crt` on Linux or
-`Get-FileHash .\ca.crt` in PowerShell. If the hashes match and you trust this
+Copy only `office-ca.crt` to each client over a trusted channel. Compare the SHA-256
+file hash on both machines using `sha256sum office-ca.crt` on Linux or
+`Get-FileHash .\office-ca.crt` in PowerShell. If the hashes match and you trust this
 installation, run the following in PowerShell on the Windows client. This
 adds the CA to the current user's trusted roots.
 
 ```powershell
-Import-Certificate -FilePath .\ca.crt -CertStoreLocation Cert:\CurrentUser\Root
+Import-Certificate -FilePath .\office-ca.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
 Restart the browser. If your browser manages certificates separately, import
-the verified CA into its certificate store. Applications can use `ca.crt`
+the verified CA into its certificate store. Applications can use `office-ca.crt`
 directly. Repeat this step when the deployment generates a new CA.
 
 ### 3. Sign in to Kibana
 
-1. From a PC on the LAN or connected VPN, open [Kibana](https://172.31.43.63:5601/login).
+1. On the Docker host, open [Kibana](https://127.0.0.1:5601/login).
 2. Choose **Log in with Elasticsearch** if a provider selection appears.
 3. Enter **Username** `elastic`. For **Password**, use the value after
    `ELASTIC_PASSWORD=` in the Docker host's private `.env` file.
@@ -102,10 +130,10 @@ when an index requests a replica on a single node. If the status is red,
 check the [logs](#troubleshooting) before ingesting data.
 
 To test the API directly from Windows, run this in the folder containing
-`ca.crt`. Enter the same administrator password when prompted.
+`office-ca.crt`. Enter the same administrator password when prompted.
 
 ```powershell
-curl.exe --cacert ca.crt -u elastic "https://172.31.43.63:9200/_cluster/health"
+curl.exe --cacert office-ca.crt -u elastic "https://127.0.0.1:9200/_cluster/health"
 ```
 
 ## Write and find your first log
@@ -177,11 +205,11 @@ POST _security/api_key
 ```
 
 Save the returned `encoded` value in the application's secret store. Configure
-the client to trust this host's `ca.crt` and send the following request to
+the client to trust this host's `office-ca.crt` and send the following request to
 Elasticsearch on port **9200**. Replace the placeholder and timestamp.
 
 ```http
-POST https://172.31.43.63:9200/poc-logs/_doc
+POST https://127.0.0.1:9200/poc-logs/_doc
 Authorization: ApiKey <encoded>
 Content-Type: application/json
 
@@ -236,10 +264,7 @@ $rng.Dispose()
 docker compose config --quiet
 ```
 
-On a fresh Linux host, create a private `.env` with the same eight variables
-listed above. Use the host LAN IP and a separate `openssl rand -hex 32`
-result for each of the five secrets.
-Protect and back up `.env`. Continue with [Start and log in](#start-and-log-in).
+Protect and back up `.env`. Continue with [Linux setup](#prepare-a-new-linux-host) · [Start and log in](#start-and-log-in).
 Use the new host's LAN address in all examples. Local indexing and search
 work offline. Online integrations and external content may be unavailable.
 
@@ -268,8 +293,8 @@ reset, export and trust the new CA before signing in again.
 | Symptom | What to check |
 | --- | --- |
 | Browser cannot connect | Use **HTTPS** and port **5601**. Wait for both services to be healthy. Confirm LAN or VPN access to the host. |
-| Certificate name mismatch | Use the configured LAN IP. Older certificates may omit the `kibana` DNS name. The generated certificate excludes the EC2 public IP. Importing the CA alone cannot fix a name mismatch. |
-| Certificate authority unknown | Export the current `ca.crt` again, verify the hash and update client trust. Remove obsolete POC trust entries after a reset. |
+| Certificate name mismatch | Use the configured bind IP. Older certificates may omit the `kibana` DNS name. The generated certificate excludes the EC2 public IP. Importing the CA alone cannot fix a name mismatch. |
+| Certificate authority unknown | Export the current `office-ca.crt` again, verify the hash and update client trust. Remove obsolete POC trust entries after a reset. |
 | Login rejected | Check the `elastic` username and original password. Changing `ELASTIC_PASSWORD` in `.env` alone does not reset an existing account. |
 | Setup exited with a nonzero code | Check the setup logs, credentials and connectivity to `https://elasticsearch:9200` on `office_network`. |
 | Discover is empty | Select the correct data view, clear filters, check the time range and run `GET poc-logs/_search` in Console. |

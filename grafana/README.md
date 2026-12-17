@@ -1,25 +1,41 @@
-# Grafana
+# Grafana dashboards
 
-Run from this directory. Start `../network` first if `office_network` is missing.
-On a fresh checkout, copy `.env.example` to `.env` and review the settings.
+Grafana serves HTTPS on port 3000. It provisions [Prometheus](../prometheus/README.md)
+as the default data source from [prometheus.yaml](prometheus.yaml).
+Start the [shared network](../network/README.md) and Prometheus first.
 
-Before starting, provide tls/server.crt and tls/server.key. For a 90-day test certificate on Ubuntu, set PUBLIC_IP to the browser address and GRAFANA_BIND_IP in .env to the private host address. Regenerate after an address change or expiry and restart Grafana.
+## Prepare the first login
 
-```bash
-mkdir -p tls
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 90 -subj "/CN=${PUBLIC_IP:?Set PUBLIC_IP}" -addext "subjectAltName=IP:$PUBLIC_IP,IP:$(sed -n 's/^GRAFANA_BIND_IP=//p' .env),DNS:grafana" -keyout tls/server.key -out tls/server.crt
-sudo chgrp 0 tls/server.key
-chmod 640 tls/server.key
-```
+1. In `grafana/` run `test -f .env || cp .env.example .env`.
+2. Keep `GRAFANA_BIND_IP=127.0.0.1` and `GRAFANA_PORT=3000` for local use.
+   Set `GRAFANA_ADMIN_PASSWORD` to a new value before the first start.
+3. Follow the [TLS instructions](tls/README.md) to mount your own certificate
+   and private key. **The key in the repository is public to anyone with
+   repository access.** Replace it for your deployment before signing in.
 
-Set GRAFANA_ADMIN_PASSWORD before the first start. Sign in as admin and query `up` in Explore using the provisioned Prometheus data source. The initial password applies only to an empty data volume.
-
-```bash
+```sh
 docker compose config --quiet
 docker compose up -d
 docker compose ps
 ```
 
-Open HTTPS on port 3000 using the certificate address.
+Open [Grafana](https://127.0.0.1:3000/) with the local settings. Verify
+the certificate against the one you created, then sign in as `admin`.
+The initial password applies only to an empty `grafana_data` volume.
 
-Stop with `docker compose down`. The shared network stays in place.
+## Check the data source
+
+In **Explore**, select **Prometheus**, run `up` and inspect the job labels.
+A value of 1 shows a successful scrape. To graph available host memory,
+start [Node Exporter](../node-exporter/README.md) and query
+`node_memory_MemAvailable_bytes / 1024 / 1024`. The result is in MiB.
+
+| Symptom | Check |
+| --- | --- |
+| Grafana exits on startup | Read `docker compose logs --tail 80 grafana` and verify that the mounted key is readable by Grafana. |
+| Certificate warning | Verify the issuer, expiry and address in the certificate. Use HTTPS. |
+| Data source unreachable | Check Prometheus readiness and the internal URL `http://prometheus:9090`. |
+| Data source fields are locked | Edit `prometheus.yaml` and recreate Grafana. Provisioning sets `editable: false`. |
+
+Use `docker compose down` to stop Grafana. The named volume keeps dashboards
+and account settings. Keep the local certificate files separately.

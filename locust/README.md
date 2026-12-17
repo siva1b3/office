@@ -1,34 +1,70 @@
-# Step 9 — Locust
+# Locust API load tests
 
-Run commands from this directory with the [shared network](../network/) running.
+Use Locust to simulate concurrent HTTP clients and measure request rates,
+failures and response times. The checked-in [Compose file](docker-compose.yaml)
+sets the image, network and dashboard port. **A fresh checkout needs a test
+file and a mount for it.** The example below also mounts a report directory.
 
-```sh
-docker compose up -d --wait
+## Prepare a local test
+
+Start the [shared network](../network/README.md). From `locust/` run
+`test -f .env || cp .env.example .env` and `mkdir -p reports`.
+
+| Setting | Example | Purpose |
+| --- | --- | --- |
+| `LOCUST_HOST` | `http://python:8000` | Base URL reachable from Docker |
+| `TARGET_PATH` | `/` | Read-only route used by the example |
+| `LOCUST_BIND_IP` | `127.0.0.1` | Keep the unauthenticated dashboard local |
+| `LOCUST_WEB_PORT` | `8089` | Published dashboard port |
+
+For the [Django workspace](../python/README.md), start the development server
+on `0.0.0.0:8000` and allow `python` in `ALLOWED_HOSTS`. Choose a working
+route on a service you have permission to test.
+
+If you have no scenario yet, save this as `locustfile.py` in this directory.
+
+```python
+import os
+from locust import HttpUser, between, task
+
+
+class ApiUser(HttpUser):
+    wait_time = between(1, 3)
+
+    @task
+    def get_endpoint(self):
+        self.client.get(os.environ.get("TARGET_PATH", "/"))
 ```
 
-Open [Locust](http://127.0.0.1:8089/). For a remote Docker host, run
-`ssh -N -L 8089:127.0.0.1:8089 ubuntu@YOUR_SERVER` on your computer first.
-Keep the dashboard on localhost. Anyone with access can launch tests.
+Add the following to `docker-compose.override.yaml` beside the base file.
+Merge the volumes if you already have an override. Compose loads this file
+automatically when run from this directory without `-f`.
 
-## Select an API
+```yaml
+services:
+  locust:
+    volumes:
+      - ./locustfile.py:/mnt/locust/locustfile.py:ro
+      - ./reports:/mnt/locust/reports
+```
 
-The dashboard starts idle. The default target is `GET http://python:8000/`
-on the [Python workspace](../python/). Start Django on `0.0.0.0:8000` and
-include `python` in Django's `ALLOWED_HOSTS` before testing that service.
-The health check only verifies the dashboard.
+## Start the dashboard
 
-To change targets, copy `.env.example` to `.env` if missing. Set
-`LOCUST_HOST` to the service URL reachable from Docker and `TARGET_PATH`
-to a read-only route such as `/api/status/`. Run `docker compose up -d`
-to apply changes. Use only services you have permission to load test.
+```sh
+docker compose config --quiet
+docker compose up -d --wait
+docker compose ps
+```
 
-Start with 3 users, 1 new user per second and a 30-second duration in the
-dashboard. Each user waits 1–3 seconds between requests. Check Statistics,
-Charts and Failures, then download results from the dashboard.
+Open [Locust](http://127.0.0.1:8089/) locally or use
+[SSH forwarding](../network/README.md#open-a-remote-dashboard) on port 8089.
+The dashboard starts idle. Confirm the host, then try 3 users, 1 new user
+per second and a 30-second duration. Each user waits 1–3 seconds between
+requests. Review **Statistics**, **Charts** and **Failures**.
 
-## Save a headless report
+## Save a timed report
 
-With the target running, use a separate container for a timed test.
+Run a separate test container with the same scenario and target.
 
 ```sh
 run="reports/$(date -u +%Y%m%dT%H%M%SZ)"
@@ -36,6 +72,16 @@ docker compose run --rm locust --headless -u 3 -r 1 -t 30s \
   --html "$run.html" --csv "$run"
 ```
 
-Open the HTML report or inspect the CSV files in `reports/` for request
-counts, failures, throughput and response time percentiles. Git ignores
-generated reports. Stop the dashboard with `docker compose down`.
+Open the timestamped HTML report or inspect `*_stats.csv` for the failure
+count and response time percentiles. Git ignores the generated reports.
+
+## Troubleshoot and stop
+
+- **Missing locustfile** — Check the override filename and confirm that
+  `locustfile.py` is a file before starting the container.
+- **Connection refused** — Check the application process and container port.
+  Inside Locust, `localhost` points back to Locust.
+- **HTTP 400 or 404** — Check Django's allowed hostnames and the requested path.
+- **Report permission denied** — Check that the container user can write to `reports/`.
+
+Run `docker compose down` to stop the dashboard. Saved reports remain on the host.
