@@ -39,21 +39,25 @@ services:
   kassandra:
     image: hedayati/kassandra:1.6.0
     container_name: kassandra_container
+    restart: unless-stopped
     depends_on:
       cassandra:
         condition: service_healthy
     environment:
       KASSANDRA_HOME: /data
       KASSANDRA_STORAGE: sqlite
+      KASSANDRA_SQLITE_PATH: /data/kassandra.db
     ports:
-      - "${CASSANDRA_BIND_IP}:${KASSANDRA_PORT:-8501}:8501"
+      - "${CASSANDRA_BIND_IP:?Set CASSANDRA_BIND_IP in .env}:${KASSANDRA_PORT:-8501}:8501"
     volumes:
       - kassandra_data:/data
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8501/api/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8501/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5
+
+
 
 networks:
   default:

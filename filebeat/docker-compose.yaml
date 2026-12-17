@@ -2,7 +2,7 @@ name: filebeat_stack
 
 services:
   filebeat:
-    image: elastic/filebeat:9.5.7
+    image: docker.elastic.co/beats/filebeat:9.5.7
     container_name: filebeat_container
     restart: unless-stopped
     user: root
