@@ -1,0 +1,23 @@
+name: flower_stack
+
+services:
+  flower:
+    image: mher/flower:2.2.0
+    container_name: flower_container
+    restart: unless-stopped
+    environment:
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:?Set the RabbitMQ URL in .env}
+      FLOWER_BASIC_AUTH: ${FLOWER_BASIC_AUTH:?Set username and password in .env}
+    ports:
+      - "${FLOWER_BIND_IP:-127.0.0.1}:${FLOWER_PORT:-5555}:5555"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5555/healthcheck', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  default:
+    external: true
+    name: office_network

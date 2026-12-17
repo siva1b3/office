@@ -1,0 +1,24 @@
+name: locust_stack
+
+services:
+  locust:
+    image: locustio/locust:2.48.0
+    container_name: locust_container
+    restart: unless-stopped
+    working_dir: /mnt/locust
+    environment:
+      LOCUST_HOST: ${LOCUST_HOST:-http://python:8000}
+      TARGET_PATH: ${TARGET_PATH:-/}
+    ports:
+      - "${LOCUST_BIND_IP:-127.0.0.1}:${LOCUST_WEB_PORT:-8089}:8089"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8089/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  default:
+    external: true
+    name: office_network

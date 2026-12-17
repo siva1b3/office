@@ -23,6 +23,8 @@ containers since they can reach internal ports even without host mappings.
 | Service | Address inside office_network |
 | --- | --- |
 | RabbitMQ | `rabbitmq:5672` |
+| Flower | `http://flower:5555` |
+| [Locust](locust/) | `http://locust:8089` |
 | Cassandra | `cassandra:9042` |
 | HDFS / WebHDFS | `hdfs://namenode:8020`, `http://namenode:9870` |
 | Elasticsearch | `https://elasticsearch:9200` |
