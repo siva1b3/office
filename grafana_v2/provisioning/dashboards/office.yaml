@@ -1,8 +1,0 @@
-apiVersion: 1
-providers:
-  - name: Office
-    type: file
-    folder: Office
-    disableDeletion: true
-    options:
-      path: /etc/grafana/dashboards
