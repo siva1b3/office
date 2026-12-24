@@ -1,0 +1,28 @@
+name: portainer_stack
+
+services:
+  portainer:
+    image: portainer/portainer-ce:2.45.5
+    container_name: portainer_container
+    restart: unless-stopped
+    command: ["--http-disabled", "-H", "unix:///var/run/docker.sock", "--admin-password-file", "/run/secrets/admin_password"]
+    secrets:
+      - admin_password
+    ports:
+      - "${PORTAINER_BIND_IP:?Set PORTAINER_BIND_IP in .env}:${PORTAINER_HTTPS_PORT:-9443}:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
+networks:
+  default:
+    external: true
+    name: office_network
+
+volumes:
+  portainer_data:
+    name: portainer_data
+
+secrets:
+  admin_password:
+    environment: ADMIN_PASSWORD
