@@ -1,0 +1,16 @@
+name: network_stack
+
+services:
+  nginx:
+    image: nginx:1.30
+    container_name: nginx_container
+    restart: unless-stopped
+    ports:
+      - "${NGINX_BIND_IP:?Set NGINX_BIND_IP in .env}:${NGINX_HTTP_PORT:-80}:80"
+    networks:
+      - office_network
+
+networks:
+  office_network:
+    name: office_network
+    driver: bridge
