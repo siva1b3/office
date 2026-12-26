@@ -1,0 +1,20 @@
+cassandra:
+  contact_points:
+    - cassandra
+  port: 9042
+  connect_timeout: 5
+  initial_attempts: 5
+  retry_delay: 3
+  reconnect_base_delay: 1
+  reconnect_max_delay: 60
+
+health:
+  interval: 5
+  timeout: 3
+
+schema:
+  timeout: 5
+
+logging:
+  level: INFO
+  format: rich  # rich for development; json for log collectors
