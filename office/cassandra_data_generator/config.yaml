@@ -1,0 +1,37 @@
+cassandra:
+  contact_points:
+    - cassandra
+  port: 9042
+  connect_timeout: 5
+  initial_attempts: 5
+  retry_delay: 3
+  reconnect_base_delay: 1
+  reconnect_max_delay: 60
+
+health:
+  interval: 5
+  timeout: 3
+
+schema:
+  timeout: 5
+
+logging:
+  level: INFO
+  format: rich  # rich for development; json for log collectors
+
+# Only these entries are processed. Paths are relative to this file.
+data_insertion:
+  keyspace: test_01
+  batch_size: 100
+  concurrency: 8
+  write_timeout: 15
+  tables:
+    - table_name: table_a
+      config_file: table_configs/table_a.yaml
+      record_count: 1000
+    - table_name: table_b
+      config_file: table_configs/table_b.yaml
+      record_count: 1000
+    - table_name: table_c
+      config_file: table_configs/table_c.yaml
+      record_count: 1000
