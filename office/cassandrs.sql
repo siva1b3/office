@@ -81,8 +81,21 @@ CREATE TABLE IF NOT EXISTS test_01.table_c (
 
 
 
+DROP TABLE IF EXISTS test_01.table_d;
 
+CREATE TABLE IF NOT EXISTS test_01.table_d (
+    id uuid PRIMARY KEY,
+    latitude text,
+    longitude text
+);
 
+DROP TABLE IF EXISTS test_01.table_e;
+
+CREATE TABLE IF NOT EXISTS test_01.table_e (
+    id uuid PRIMARY KEY,
+    source_location text,
+    destination_location text
+);
 
 
 

@@ -1,0 +1,42 @@
+columns:
+  latitude_dd:
+    generator: geographic
+    coordinate_type: latitude
+    format: DD
+    direction: signed
+    include_symbols: false
+    min_latitude: -20
+    max_latitude: 20
+    decimal_places: 6
+    null_percentage: 10
+    empty_percentage: 5
+
+  longitude_ddm:
+    generator: geographic
+    coordinate_type: longitude
+    format: DDM
+    direction: W
+    min_longitude: -120
+    max_longitude: -70
+    decimal_places: 3
+
+  pair_dms:
+    generator: geographic
+    coordinate_type: lat_long
+    format: DMS
+    direction: hemisphere
+    min_latitude: 16
+    max_latitude: 17
+    min_longitude: 80
+    max_longitude: 81
+    decimal_places: 2
+    include_symbols: true
+    separator: ", "
+
+  pair_signed_dd:
+    generator: geographic
+    coordinate_type: lat_long
+    format: DD
+    direction: signed
+    include_symbols: false
+    separator: "|"
