@@ -1,0 +1,5 @@
+# Inherited key columns are supplied by column_mapping in config.yaml.
+columns:
+  child_id: {generator: uuid}
+  skill: {generator: choice, values: [Python, Java, Docker, Cassandra, Kubernetes]}
+  proficiency: {generator: random, min: 1, max: 5}

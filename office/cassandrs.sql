@@ -98,8 +98,74 @@ CREATE TABLE IF NOT EXISTS test_01.table_e (
 );
 
 
+DROP TABLE IF EXISTS test_01.table_a_child_01;
 
 
+CREATE TABLE IF NOT EXISTS test_01.table_a_child_01 (
+    employee_id uuid,
+    child_id uuid,
+    skill text,
+    proficiency smallint,
+    PRIMARY KEY (employee_id, child_id)
+);
+
+DROP TABLE IF EXISTS test_01.table_a_child_02;
+
+CREATE TABLE IF NOT EXISTS test_01.table_a_child_02 (
+    parent_employee_id uuid,
+    child_id uuid,
+    training_title text,
+    completed boolean,
+    PRIMARY KEY (parent_employee_id, child_id)
+);
+
+DROP TABLE IF EXISTS test_01.table_b_child_01;
+
+CREATE TABLE IF NOT EXISTS test_01.table_b_child_01 (
+    parent_region_id int,
+    product_category text,
+    original_measurement float,
+    child_id uuid,
+    sample_value float,
+    sample_label text,
+    PRIMARY KEY ((parent_region_id, product_category, original_measurement), child_id)
+);
+
+DROP TABLE IF EXISTS test_01.table_b_child_02;
+
+CREATE TABLE IF NOT EXISTS test_01.table_b_child_02 (
+    region_ref int,
+    category_ref text,
+    measurement_ref float,
+    child_id uuid,
+    review_status text,
+    review_note text,
+    PRIMARY KEY ((region_ref, category_ref, measurement_ref), child_id)
+);
+
+DROP TABLE IF EXISTS test_01.table_c_child_01;
+
+CREATE TABLE IF NOT EXISTS test_01.table_c_child_01 (
+    sensor_id int,
+    sensor_location text,
+    reading_at timestamp,
+    child_id uuid,
+    alert_type text,
+    severity smallint,
+    PRIMARY KEY ((sensor_id, sensor_location, reading_at), child_id)
+);
+
+DROP TABLE IF EXISTS test_01.table_c_child_02;
+
+CREATE TABLE IF NOT EXISTS test_01.table_c_child_02 (
+    source_device_id int,
+    source_location text,
+    source_recorded_at timestamp,
+    child_id uuid,
+    diagnostic_code text,
+    passed boolean,
+    PRIMARY KEY ((source_device_id, source_location, source_recorded_at), child_id)
+);
 
 
 
