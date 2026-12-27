@@ -1,5 +1,0 @@
-# Inherited key columns are supplied by column_mapping in config.yaml.
-columns:
-  child_id: {generator: uuid}
-  training_title: {generator: choice, values: [Safety, Leadership, Security, Operations]}
-  completed: {generator: random, true_percentage: 75}

@@ -1,6 +1,0 @@
-.venv/
-__pycache__/
-*.py[cod]
-*.log
-.ruff_cache/
-.pytest_cache/

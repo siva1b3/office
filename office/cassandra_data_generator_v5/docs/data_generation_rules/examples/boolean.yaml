@@ -1,8 +1,0 @@
-columns:
-  active:
-    generator: random
-    true_percentage: 70
-    null_percentage: 10
-  verified:
-    generator: fixed
-    fixed_value: false
