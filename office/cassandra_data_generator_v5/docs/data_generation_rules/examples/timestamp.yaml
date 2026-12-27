@@ -1,0 +1,12 @@
+columns:
+  created_at:
+    generator: random
+    min: "2026-01-01T00:00:00Z"
+    max: "2026-12-31T23:59:59.999Z"
+    null_percentage: 5
+  scheduled_at:
+    generator: choice
+    values: ["2026-03-01T09:00:00Z", "2026-03-02T09:00:00Z"]
+  imported_at:
+    generator: fixed
+    fixed_value: "2026-06-01T12:00:00Z"

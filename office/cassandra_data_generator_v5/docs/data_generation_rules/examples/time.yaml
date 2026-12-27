@@ -1,0 +1,12 @@
+columns:
+  shift_start:
+    generator: random
+    min: "06:00:00"
+    max: "14:00:00"
+    null_percentage: 5
+  break_time:
+    generator: choice
+    values: ["10:00:00", "12:30:00"]
+  closing_time:
+    generator: fixed
+    fixed_value: "18:00:00"
