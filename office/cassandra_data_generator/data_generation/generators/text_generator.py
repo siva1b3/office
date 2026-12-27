@@ -1,7 +1,8 @@
 import re
 import string
 
-from . import ColumnGenerator, Source, allocate, constant, fields, integer, sequence
+from ..quota_allocator import QuotaAllocator, RuleValidator, Source
+from .base_generator import ColumnGenerator
 
 
 class TextGenerator(ColumnGenerator):
@@ -22,14 +23,17 @@ class TextGenerator(ColumnGenerator):
         return value
 
     def _split(self, nulls):
-        missing, empty, populated = allocate(self.size, nulls, self.empty)
-        self.add(missing, constant(None))
-        self.add(empty, constant(""))
+        missing, empty, populated = QuotaAllocator.allocate(self.size, nulls, self.empty)
+        self.add(missing, Source.constant(None))
+        self.add(empty, Source.constant(""))
         return populated
 
     def random(self, args, nulls):
-        fields(args, ["min_length", "max_length"], ["character_set"])
-        low, high = integer(args["min_length"]), integer(args["max_length"])
+        RuleValidator.fields(args, ["min_length", "max_length"], ["character_set"])
+        low, high = (
+            RuleValidator.integer(args["min_length"]),
+            RuleValidator.integer(args["max_length"]),
+        )
         if not 1 <= low <= high <= 1_000_000:
             raise ValueError("require 1 <= min_length <= max_length <= 1000000")
         alphabet = self.alphabets.get(args.get("character_set", "alphanumeric"))
@@ -44,11 +48,11 @@ class TextGenerator(ColumnGenerator):
 
     def literal(self, method, args, size):
         if method == "sequence":
-            fields(args, ["pattern"], ["start", "step"])
+            RuleValidator.fields(args, ["pattern"], ["start", "step"])
             pattern = args["pattern"]
             if not isinstance(pattern, str) or not re.fullmatch(
                 r"[^{}]*\{(?::0[1-9][0-9]{0,2}d)?\}[^{}]*", pattern
             ):
                 raise ValueError("use one {} or {:03d} placeholder")
-            return sequence(args, size, pattern.format)
+            return Source.sequence(args, size, pattern.format)
         return super().literal(method, args, size)

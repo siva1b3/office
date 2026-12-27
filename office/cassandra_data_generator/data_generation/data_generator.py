@@ -1,38 +1,57 @@
-"""Generate batches lazily while retaining only full primary keys and quotas."""
-
+from math import prod
 from random import Random
+
+from .batch_generator import BatchGenerator
+from .generator_registry import GeneratorRegistry
 
 
 class DataGenerator:
-    def __init__(self, columns, keys, rng=None):
-        self.columns = columns
-        self.keys = keys
+    """Compile and stream data from plain CQL types and YAML column rules."""
+
+    def __init__(self, types, rules, keys, count, rng=None):
+        self.types = types
+        self.rules = rules
+        self.keys = tuple(keys)
         self.rng = rng or Random()
-        self._seen = set()
+        self.registry = GeneratorRegistry()
+        self.count = count
+        self._columns = self._compile(count)
+        self.key_capacity = self._capacity()
 
-    def _key(self, row):
-        return tuple(row[k] for k in self.keys)
+    def _compile(self, count):
+        if type(count) is not int or count < 0:
+            raise ValueError("Expected a nonnegative record count")
+        columns = {}
+        for name, rule in self.rules.items():
+            try:
+                if not isinstance(rule, dict) or name not in self.types:
+                    raise ValueError("Missing type or invalid rule")
+                columns[name] = self.registry.build(self.types[name], rule, max(1, count))
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(f"{name}: {exc}") from exc
+        return columns
 
-    def generate_record(self):
-        # Pick one quota slot per column. Retries keep the original categories
-        # and do not advance sequences or consume another row's quota.
-        sources = {name: col.take(self.rng) for name, col in self.columns.items()}
-        row = {name: src.draw(self.rng) for name, src in sources.items()}
-        for _ in range(100):
-            key = self._key(row)
-            if key not in self._seen:
-                self._seen.add(key)
-                return row
-            for name in self.keys:
-                if sources[name].variable:
-                    row[name] = sources[name].draw(self.rng)
-        raise ValueError("Cannot generate another distinct full primary key. Widen key ranges.")
+    def _capacity(self):
+        return prod(
+            sum(source.capacity or self.count for _, source in self._columns[k].pools)
+            for k in self.keys
+            if k in self._columns
+        )
 
-    def generate_batches(self, batch_size):
-        if type(batch_size) is not int or batch_size < 1:
-            raise ValueError("batch_size must be a positive integer")
-        remaining = next(iter(self.columns.values())).remaining
-        while remaining:
-            amount = min(batch_size, remaining)
-            yield [self.generate_record() for _ in range(amount)]
-            remaining -= amount
+    def generate_batches(self, batch_size, groups=None):
+        """Each group supplies (inherited values, count). Reallocate quotas to the actual total."""
+        if groups is None:
+            groups = [({}, self.count)]
+        groups = list(groups)
+        if any(type(n) is not int or n < 0 for _, n in groups):
+            raise ValueError("Invalid group size")
+        count = sum(n for _, n in groups)
+        if count > self.count:
+            raise ValueError("Group count exceeds preflight limit")
+        columns = (
+            self._columns
+            if count == self.count and self._columns is not None
+            else self._compile(count)
+        )
+        self._columns = None
+        yield from BatchGenerator(columns, self.keys, self.rng).batches(batch_size, groups)

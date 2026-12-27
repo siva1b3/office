@@ -1,1 +1,3 @@
-"""Configuration-driven synthetic data generation. Imports perform no I/O."""
+from .data_generator import DataGenerator
+
+__all__ = ["DataGenerator"]

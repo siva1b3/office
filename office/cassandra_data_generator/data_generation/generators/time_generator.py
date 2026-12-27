@@ -1,7 +1,7 @@
 import re
 from datetime import time
 
-from . import TemporalGenerator
+from .base_generator import TemporalGenerator
 
 
 class TimeGenerator(TemporalGenerator):

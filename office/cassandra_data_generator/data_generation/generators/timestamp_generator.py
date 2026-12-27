@@ -1,7 +1,7 @@
 import re
 from datetime import datetime, timedelta
 
-from . import TemporalGenerator
+from .base_generator import TemporalGenerator
 
 
 class TimestampGenerator(TemporalGenerator):

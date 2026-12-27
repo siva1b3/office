@@ -1,11 +1,12 @@
-from . import NumericGenerator, fields, integer, sequence
+from ..quota_allocator import RuleValidator, Source
+from .base_generator import NumericGenerator
 
 
 class IntegerGenerator(NumericGenerator):
     def encode(self, value):
         bits = {"smallint": 16, "int": 32, "bigint": 64}[self.cql_type]
         bound = 1 << (bits - 1)
-        if not -bound <= integer(value) < bound:
+        if not -bound <= RuleValidator.integer(value) < bound:
             raise ValueError(f"value exceeds {self.cql_type} range")
         return value
 
@@ -15,6 +16,6 @@ class IntegerGenerator(NumericGenerator):
 
     def literal(self, method, args, size):
         if method == "sequence":
-            fields(args, optional=["start", "step"])
-            return sequence(args, size, self.encode)
+            RuleValidator.fields(args, optional=["start", "step"])
+            return Source.sequence(args, size, self.encode)
         return super().literal(method, args, size)

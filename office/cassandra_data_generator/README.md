@@ -1,108 +1,45 @@
-# Cassandra synthetic data loader
+# Cassandra data generator V7
 
-Run the project from the Python container that shares a network with your test Cassandra instance. The entry point obtains a shared session, checks health and calls the generation manager. The manager reads the table list from `config.yaml`.
+Start with [main.py](main.py). It imports 11 public classes from eight independent packages and wires them together. No package imports a sibling package. You can copy an individual package into another Python project and install its dependencies from the [module guide](docs/modules/README.md).
 
-**Running `python main.py` writes data.** The sample configuration targets `test_01.table_a`, `test_01.table_b` and `test_01.table_c`, with 1,000 rows per table. These tables must already exist. The project issues no schema creation, drop or truncate commands.
+## Optional columns
 
-## Quick start
+To skip `experience`, remove its entire rule from [table_a.yaml](table_configs/table_a.yaml). V7 warns once per affected table and omits unconfigured non-key columns from the prepared INSERT. All partition and clustering key fields must still be generated or inherited. Unknown names and invalid rules fail validation.
 
-1. Unzip the project into a clean folder mounted at `/app`. Preserve your existing Compose file, credentials and database volume. The package assumes Python 3.11+ with compatible builds of the supplied packages. Use the existing Python container with its installed libraries.
-2. Check `config.yaml`. The default contact point is the Docker service `cassandra` on port 9042. Configure it here. The sample client uses an unauthenticated connection with no TLS on a trusted test network. It ignores CASSANDRA_HOST and CASSANDRA_PORT. CASSANDRA_CONFIG optionally selects another main YAML file.
-3. In the container, verify the dependencies and run the offline tests.
+The bundled table files retain the original rules. If you keep customized YAML from an earlier version, copy those settings into this new folder and run preflight before writing. See the [table guide](table_configs/README.md) for an example with only a few columns.
+
+## First run
+
+Use Python 3.12 from this directory. The bundled configuration points to the existing `test_01` keyspace on `172.31.46.223:9042`. Check the address before connecting. The sample client uses an unauthenticated connection without TLS on a trusted test network.
 
 ```bash
-cd /app
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
+python main.py --preflight
 ```
 
-The version pins match the supplied container inventory plus PyYAML. If the other libraries are already installed, only PyYAML needs installing. For an offline environment use your matching wheel directory.
+The tests run offline. Preflight reads live metadata and validates every selected table without inserting records. The application assumes that the schema exists. It does not create, truncate or drop tables.
 
-```bash
-python -m pip install --no-index --find-links=/wheels -r requirements.txt
-```
-
-4. To check the configured tables and rules against a live test schema without writing records, run this optional preflight from /app.
-
-```bash
-python - <<'PY'
-from cassandra_client import get_logger, load_config
-from cassandra_client.lifecycle_manager import get_session
-from data_generation.generation_manager import GenerationManager
-
-manager = GenerationManager(get_session(), load_config(), get_logger("preflight"))
-options, plans = manager.preflight()
-for job, columns, keys in plans:
-    print(options.keyspace, job.name, job.count, len(columns), keys)
-PY
-```
-
-5. Run the loader when the targets and counts are correct.
+**The next command writes data.** Use a disposable test keyspace. For a small run, see the [three-row example](docs/configuration.md).
 
 ```bash
 python main.py
 ```
 
-## Select the tables in one place
+The default workload includes 500 top-level rows. Each confirmed parent in tables A, B and C can have 0–100 rows in each of two child tables. The upper bound is 60,500 rows. Every insert uses `IF NOT EXISTS`. Rerunning can add new data.
 
-Edit only the `data_insertion` section of the main YAML to choose the targets, their rule files, and record counts. Keep the connection, health, schema and logging sections.
+## Results
 
-```yaml
-data_insertion:
-  keyspace: test_01
-  batch_size: 100
-  concurrency: 8
-  write_timeout: 15
-  tables:
-    - table_name: table_a
-      config_file: table_configs/table_a.yaml
-      record_count: 1000
-```
+Each batch prints one line in the terminal. The final table shows requested rows, confirmed inserts, conflicts, unconfirmed outcomes and elapsed time by table. Nothing is written to a log or report file. An exit code of 0 means success, 1 means failure, 2 means partial completion during a valid run and 130 means interruption. Check the [recovery guide](docs/error_handling.md) before rerunning after a failure.
 
-- Remove an entry to skip it. Order controls processing order. Use a positive integer for each count, batch size, worker count and write timeout in seconds.
-- File paths are relative to the main YAML. Configuration is read on startup. Restart the command after modifying YAML.
-- Each table file supplies one rule per column under `columns`. Types and primary keys come from live metadata. Missing, duplicate and unknown column names, static columns, unsupported types and incompatible settings cause preflight to fail.
-- Use the [category guides and examples](docs/data_generation_rules/README.md). The bundled table files demonstrate all 11 supported CQL types. Generated columns are independent. For example, total_value is sampled independently of quantity and unit_price. Timestamps and times are independent as well.
+## Guides
 
-## What happens during a run
+Every folder includes a README. See the [documentation index](docs/README.md) or start with the [tests](tests/README.md).
 
-| Module | Responsibility |
-|---|---|
-| main.py | Obtain the session, consult the health boolean and call run_generation |
-| cassandra_client/__init__.py | Safe YAML parsing with duplicate-key checks and cached configuration |
-| cassandra_client/lifecycle_manager.py | One keyspace-independent session per process, connection retries and normal shutdown |
-| cassandra_client/health_monitor.py | Initial probe and periodic health checks on the shared session |
-| cassandra_client/schema_inspector.py | Inspect system_schema.columns as a DataFrame |
-| data_generation/config_loader.py | Resolve jobs and read individual table files |
-| data_generation/config_validator.py | Compare names and types, validate keys and compile generators |
-| data_generation/generators/ | Nine type-specific generators with shared quota, sequence and range operations |
-| data_generation/data_generator.py | Produce records in bounded batches and check full keys |
-| cassandra_client/data_inserter.py | Bind values to a prepared statement and execute conditional writes |
-| data_generation/generation_manager.py | Preflight all jobs, then process one table at a time and log totals |
-| observability/logging_manager.py | Rich or JSON rendering of structured events |
-
-### Generation and memory
-
-The generator computes counts for the full table using largest-remainder rounding. It draws from the remaining quotas as each row is created. With the sample salary rules, a successful run of 1,000 new rows has 100 missing, 50 zero, 50 outlier and 800 ordinary salary values. The implementation uses Python Decimal for decimal values and normalizes floats to 32-bit before comparing keys.
-
-A batch contains at most batch_size rows, including a shorter final batch. Exact duplicate detection retains a set of full primary keys for the current table. Memory grows with its record count. The first version targets POC-scale workloads. Keep configured text lengths, counts and parallelism appropriate for your container. The implementation caps random string length at 1,000,000, sequence padding at 999, and decimal places at 1,000. Extreme numeric sizes are rejected.
-
-### Write and failure behavior
-
-- Preflight validates all selected rules before preparing writes. It does not predict all key collisions, check rows already stored or guarantee write permissions. Finite key capacity is checked when known. During generation, a maximum of 100 candidate checks per row prevents an endless retry loop. A nearly full key space or restrictive per-category quotas can still exhaust retries.
-- The inserter prepares one parameterized INSERT IF NOT EXISTS per table and limits active writes with a worker pool. Each row is a separate conditional write. The Python batch is a memory and concurrency boundary. Conditional writes have overhead but protect existing rows.
-- A conflicting key leaves the existing row untouched. A driver error or timeout is counted as unconfirmed because the server may already have accepted the operation. The current batch finishes, then the run stops on any conflict or unconfirmed outcome. Later batches and tables are skipped. A failed health probe also stops dispatch before the next batch when the cached status is read.
-- Successful writes remain in Cassandra after a partial failure. A rerun generates new random values and can add new rows or encounter conflicts. There is no rollback, resume checkpoint or automatic application-level retry of uncertain writes. Inspect the table and logs before rerunning.
-- Initial connection retries are bounded. The driver handles subsequent node reconnection. The health check measures query availability through the shared session. A cached healthy status is no guarantee that the next write succeeds. Normal Python exit stops the monitor and closes the session. Forced termination can leave writes unconfirmed.
-
-### Logs and verification
-
-Set `logging.format` to `rich` for a terminal or `json` for log collection. Logs go to stderr. Use INFO to see run IDs, schema checks, batch counts, elapsed times, table completion and run totals. A successful command exits with code 0. If run_failed appears, inspect the failing table, the most recent batch_finished event, and the counts for inserted, conflicts and unconfirmed. A timeout may leave a row on the server even if the event is not counted as inserted.
-
-The offline tests use mock sessions and fixtures based on the three supplied tables. They do not write to Cassandra. For a live first run, choose a disposable keyspace with matching empty tables. Start with a small record_count and verify a few results using cqlsh.
-
-```sql
-SELECT id, name, salary FROM test_01.table_a LIMIT 5;
-SELECT region_id, category, measurement FROM test_01.table_b LIMIT 5;
-SELECT device_id, location, recorded_at FROM test_01.table_c LIMIT 5;
-```
+- [Installation](docs/installation.md)
+- [Architecture](docs/architecture.md)
+- [Package interfaces and dependencies](docs/modules/README.md)
+- [Configuration](docs/configuration.md)
+- [Column rules](docs/data_generation_rules/README.md)
+- [Observability](docs/observability.md) and [event names](docs/logging_events.md)
+- [Testing](docs/testing.md)

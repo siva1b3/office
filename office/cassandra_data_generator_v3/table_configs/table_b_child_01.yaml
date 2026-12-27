@@ -1,5 +1,0 @@
-# Inherited key columns are supplied by column_mapping in config.yaml.
-columns:
-  child_id: {generator: uuid}
-  sample_value: {generator: random, min: 0, max: 9999, decimal_places: 2}
-  sample_label: {generator: sequence, pattern: "sample_{:06d}"}

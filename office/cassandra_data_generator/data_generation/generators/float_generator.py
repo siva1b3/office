@@ -5,7 +5,8 @@ from .decimal_generator import DecimalGenerator
 
 
 class FloatGenerator(DecimalGenerator):
-    """Generate on a decimal grid, then normalize to CQL binary32."""
+    """Normalize to CQL binary32 before duplicate checks and parent key mapping."""
+
     accepted = (int, float)
 
     def encode(self, value):

@@ -1,5 +1,0 @@
-# Inherited key columns are supplied by column_mapping in config.yaml.
-columns:
-  child_id: {generator: uuid}
-  review_status: {generator: choice, values: [pending, accepted, rejected]}
-  review_note: {generator: random, min_length: 10, max_length: 40, null_percentage: 10}

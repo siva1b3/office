@@ -1,5 +1,0 @@
-# Inherited key columns are supplied by column_mapping in config.yaml.
-columns:
-  child_id: {generator: uuid}
-  diagnostic_code: {generator: choice, values: [NET, MEM, CPU, IO]}
-  passed: {generator: random, true_percentage: 90}

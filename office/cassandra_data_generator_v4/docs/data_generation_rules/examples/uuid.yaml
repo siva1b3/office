@@ -1,9 +1,0 @@
-columns:
-  id:
-    generator: uuid
-  reference_id:
-    generator: uuid
-    null_percentage: 5
-  source_id:
-    generator: fixed
-    fixed_value: "9db3bb15-c789-49db-ac50-f12f4b525f31"

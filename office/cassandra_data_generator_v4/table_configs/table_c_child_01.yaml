@@ -1,5 +1,0 @@
-# Inherited key columns are supplied by column_mapping in config.yaml.
-columns:
-  child_id: {generator: uuid}
-  alert_type: {generator: choice, values: [temperature, pressure, humidity, battery]}
-  severity: {generator: random, min: 1, max: 5}

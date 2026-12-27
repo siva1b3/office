@@ -1,8 +1,16 @@
-# Data generation rules · Version 1
+# Data generation rules · V7
 
-Use this reference to choose a generator for one column at a time. Each guide repeats its own defaults, constraints and examples so you can use it independently. The nine YAML files are a catalog of examples with illustrative column names. Each example has a `columns` mapping. Copy a column block, rename it and adjust its values when you write a table configuration later.
+Use this reference to choose a generator for one column at a time. Each guide repeats its own defaults, constraints and examples so you can use it independently. The ten column YAML files are a catalog of examples with illustrative column names. Each example has a `columns` mapping. Copy a column block, rename it and adjust its values when you write a table configuration.
 
-The scope here is rule design. The examples do not connect to a database, inspect a schema or write rows. They do not provide a runnable generator or define relationships between columns.
+The examples describe independent column rules. To run the loader, see the [project instructions](../../README.md).
+
+## Optional columns
+
+Omit the entire block for any non-key field you do not want to generate. A configured null quota generates a field with a null value for selected rows. Omitting the block excludes that field from the INSERT for all rows. Every primary key column needs a rule or an inherited value. See the [examples index](examples/README.md) and [guides index](guides/README.md).
+
+## Relate tables
+
+Use the [parent-child guide](guides/parent_child_relationships.md) and [small insertion plan](examples/parent_child_relationships.yaml) for parent keys, renamed child columns, row counts and failure behavior. Relationship settings belong in the main configuration. Each table YAML contains rules only for independently generated columns.
 
 ## Find a rule
 
@@ -12,6 +20,7 @@ The scope here is rule design. The examples do not connect to a database, inspec
 | Floating-point | `float` | random, choice, fixed | [float.md](guides/float.md) | [float.yaml](examples/float.yaml) |
 | Decimal | `decimal` | random, choice, fixed | [decimal.md](guides/decimal.md) | [decimal.yaml](examples/decimal.yaml) |
 | Text | `text` | random, choice, sequence, fixed | [text.md](guides/text.md) | [text.yaml](examples/text.yaml) |
+| Geographic coordinates | `text` | geographic | [geographic_coordinates.md](guides/geographic_coordinates.md) | [geographic_coordinates.yaml](examples/geographic_coordinates.yaml) |
 | Boolean | `boolean` | random, fixed | [boolean.md](guides/boolean.md) | [boolean.yaml](examples/boolean.yaml) |
 | UUID | `uuid` | uuid, fixed | [uuid.md](guides/uuid.md) | [uuid.yaml](examples/uuid.yaml) |
 | Date | `date` | random, choice, fixed | [date.md](guides/date.md) | [date.yaml](examples/date.yaml) |
@@ -30,11 +39,11 @@ A generator selects the method for one column. For example, a `choice` field tak
 | `""` | Present string with zero characters | `empty_percentage` |
 | 0 | Present number whose value is zero | `zero_percentage` |
 
-**Proposed V1 defaults** include two decimal places, 50% true among populated booleans, sequential numbering from 1, and UTC timestamps. Percentages specify counts for a run, with rounding when necessary. With seven rows and 10% nulls, the raw shares are 0.7 null and 6.3 populated. The result is six populated rows and one null, assigned to shuffled positions.
+**Defaults** include two decimal places, 50% true among populated booleans, sequential numbering from 1, and UTC timestamps. Percentages specify counts for a run, with rounding when necessary. With seven rows and 10% nulls, the raw shares are 0.7 null and 6.3 populated. The result is six populated rows and one null, assigned to shuffled positions.
 
-There are no settings for `unique`, `distribution`, `negative_percentage` or `duplicate_percentage`. Random draws use equal probabilities. Choose negative bounds to allow negative numbers. Repeated choices are allowed. Handling collisions of complete primary keys and existing data belongs to the later insertion phase.
+There are no settings for `unique`, `distribution`, `negative_percentage` or `duplicate_percentage`. Random draws use equal probabilities. Choose negative bounds to allow negative numbers. Repeated choices are allowed. The loader checks complete primary keys during generation and uses conditional writes to protect stored rows.
 
-The category split is for learning and reference. The later deployment design can still use one main configuration and one YAML file per table.
+The category split is for learning and reference. Use one main configuration and one YAML file per table.
 
 ## Technical references
 

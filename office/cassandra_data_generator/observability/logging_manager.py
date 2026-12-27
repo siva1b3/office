@@ -1,74 +1,83 @@
 import logging
 import sys
-import threading
 
 import structlog
 from rich.console import Console
-from rich.logging import RichHandler
+
+from .log_context import LogContext
+from .log_formatter import LogFormatter, TerminalHandler
+from .log_sanitizer import LogSanitizer
+
+
+class DriverHandler(logging.Handler):
+    """Report driver warnings without rendering queries, parameters or exception text."""
+
+    def __init__(self, log):
+        super().__init__(logging.WARNING)
+        self.log = log
+
+    def emit(self, record):
+        self.log.log(
+            record.levelno,
+            "driver_message",
+            source=record.name,
+            origin=f"{record.funcName}:{record.lineno}",
+            error_type=record.exc_info[0].__name__
+            if record.exc_info and record.exc_info[0]
+            else None,
+        )
 
 
 class LoggingManager:
-    """Configure application and third-party logs in one place."""
+    """Own an isolated application logger and a temporary Cassandra log handler."""
 
-    _configured = False
-    _lock = threading.Lock()
+    def __init__(self, config, context=None, stream=None):
+        self.context = context or LogContext(config.get("timezone"))
+        self.console = Console(file=stream or sys.stderr, highlight=False, markup=False)
+        self.sanitizer = LogSanitizer()
+        self._logger = logging.Logger("generator")
+        self._logger.propagate = False
+        self._driver = logging.getLogger("cassandra")
+        self._driver_handler = None
+        self._configure(config.get("level", "INFO"))
 
-    @classmethod
-    def configure_once(cls, **config):
-        with cls._lock:
-            if not cls._configured:
-                cls.configure(**config)
-
-    @classmethod
-    def configure(cls, level="INFO", format="rich"):
-        if format not in {"rich", "json"}:
-            raise ValueError("Log format must be rich or json")
-
-        shared = [
-            structlog.stdlib.add_logger_name,
-            structlog.stdlib.add_log_level,
-            structlog.processors.TimeStamper(fmt="iso", utc=True),
+    def _configure(self, level):
+        if not isinstance(level, str) or level.upper() not in {
+            "DEBUG",
+            "INFO",
+            "WARNING",
+            "ERROR",
+            "CRITICAL",
+        }:
+            raise ValueError("Invalid logging.level")
+        debug = level.upper() == "DEBUG"
+        self._logger.setLevel(logging.DEBUG if debug else logging.INFO)
+        self._processors = [
+            structlog.stdlib.filter_by_level,
+            self.sanitizer,
+            LogFormatter(self.console, debug),
         ]
+        self._logger.addHandler(TerminalHandler(self.console, self.context))
 
-        if format == "rich":
-            handler = RichHandler(
-                console=Console(stderr=True),
-                show_time=False,
-                show_level=False,
-                show_path=False,
-                markup=False,
-            )
-            renderer = structlog.dev.ConsoleRenderer(colors=False)
-        else:
-            handler = logging.StreamHandler(sys.stderr)
-            renderer = structlog.processors.JSONRenderer()
+    def failure(self, exc, include_reason=False):
+        return self.sanitizer.clean(self.sanitizer.failure(exc, include_reason))
 
-        handler.setFormatter(
-            structlog.stdlib.ProcessorFormatter(
-                foreign_pre_chain=shared,
-                processors=[
-                    structlog.stdlib.ProcessorFormatter.remove_processors_meta,
-                    structlog.processors.format_exc_info,
-                    renderer,
-                ],
-            )
+    def get_logger(self, component):
+        return structlog.stdlib.BoundLogger(
+            self._logger, self._processors, {"component": component}
         )
 
-        logging.basicConfig(level=level.upper(), handlers=[handler], force=True)
+    def __enter__(self):
+        if self._driver_handler is None:
+            self._driver_handler = DriverHandler(self.get_logger("driver"))
+            self._driver.addHandler(self._driver_handler)
+        return self
 
-        structlog.configure(
-            processors=[
-                structlog.stdlib.filter_by_level,
-                *shared,
-                structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
-            ],
-            logger_factory=structlog.stdlib.LoggerFactory(),
-            wrapper_class=structlog.stdlib.BoundLogger,
-            cache_logger_on_first_use=False,
-        )
-
-        cls._configured = True
-
-    @staticmethod
-    def get_logger(name):
-        return structlog.get_logger(name)
+    def __exit__(self, *args):
+        if self._driver_handler is not None:
+            self._driver.removeHandler(self._driver_handler)
+            self._driver_handler.close()
+            self._driver_handler = None
+        for handler in self._logger.handlers[:]:
+            self._logger.removeHandler(handler)
+            handler.close()
