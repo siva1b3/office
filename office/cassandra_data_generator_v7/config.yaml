@@ -1,6 +1,6 @@
 cassandra:
   contact_points:
-    - "172.31.33.76"
+    - "172.31.42.201"
   port: 9042
   connect_timeout: 5
   initial_attempts: 5

@@ -6,12 +6,27 @@ services:
     container_name: python_container
     restart: unless-stopped
     working_dir: /app
-    command: ["tail", "-f", "/dev/null"]
+
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        python -m pip install \
+          --no-index \
+          --find-links=/app/wheels \
+          -r /app/requirements-offline.txt
+
+        python -m pip check
+
+        exec tail -f /dev/null
+
     environment:
       CASSANDRA_HOST: cassandra
       CASSANDRA_PORT: "9042"
+
     volumes:
       - ./:/app
+
     networks:
       - cassandra_network
 
