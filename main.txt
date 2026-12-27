@@ -1,0 +1,1 @@
+expectation is that each folder behaves like an independently consumable Python library, and main.py assembles those libraries into a working application.
